@@ -1,6 +1,6 @@
 # Tikner Code Action (Research Preview)
 
-A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs and issues that can answer questions and implement code changes. This action listens for a trigger phrase in comments and activates Tikner act on the request. It supports multiple authentication methods including Tikner direct API, Amazon Bedrock, and Google Vertex AI.
+A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs and issues that can answer questions and implement code changes. This action listens for a trigger phrase in comments and activates Tikner act on the request. It supports multiple authentication methods including Thinking Agents Lab direct API, Amazon Bedrock, and Google Vertex AI.
 
 ## Features
 
@@ -10,7 +10,7 @@ A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs an
 - 💬 **PR/Issue Integration**: Works seamlessly with GitHub comments and PR reviews
 - 🛠️ **Flexible Tool Access**: Access to GitHub APIs and file operations (additional tools can be enabled via configuration)
 - 📋 **Progress Tracking**: Visual progress indicators with checkboxes that dynamically update as Tikner completes tasks
-- 🏃 **Runs on Your Infrastructure**: The action executes entirely on your own GitHub runner (Tikner API calls go to your chosen provider)
+- 🏃 **Runs on Your Infrastructure**: The action executes entirely on your own GitHub runner (Thinking Agents Lab API calls go to your chosen provider)
 
 ## License
 

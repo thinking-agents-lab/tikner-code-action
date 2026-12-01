@@ -1,6 +1,6 @@
-# Contributing to Tinker Code Action
+# Contributing to Tikner Code Action
 
-Thank you for your interest in contributing to Tinker Code Action! This document provides guidelines and instructions for contributing to the project.
+Thank you for your interest in contributing to Tikner Code Action! This document provides guidelines and instructions for contributing to the project.
 
 ## Getting Started
 
