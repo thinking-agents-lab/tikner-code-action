@@ -92,7 +92,7 @@ runs:
     - name: Run Tikner Code
       id: tikner-code
       if: steps.prepare.outputs.contains_trigger == 'true'
-      uses: thinking-agents-lab/tikner-code-action@beta
+      uses: thinking-agents-lab/tikner-code-base-action@beta
       with:
         prompt_file: /tmp/tikner-prompts/tikner-prompt.txt
         allowed_tools: ${{ env.ALLOWED_TOOLS }}
