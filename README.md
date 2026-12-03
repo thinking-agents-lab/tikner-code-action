@@ -12,6 +12,10 @@ A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs an
 - 📋 **Progress Tracking**: Visual progress indicators with checkboxes that dynamically update as Tikner completes tasks
 - 🏃 **Runs on Your Infrastructure**: The action executes entirely on your own GitHub runner (Thinking Agents Lab API calls go to your chosen provider)
 
+## 📚 FAQ
+
+Having issues or questions? Check out our [Frequently Asked Questions](./FAQ.md) for solutions to common problems and detailed explanations of Tikner's capabilities and limitations.
+
 ## License
 
 This project is licensed under the MIT License—see the LICENSE file for details.
