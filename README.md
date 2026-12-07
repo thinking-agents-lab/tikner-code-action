@@ -16,12 +16,12 @@ A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs an
 
 Tikner writes and changes Terraform and CI pipelines, validates them, runs a security scan, and delivers the result as a pull request or a review:
 
-| You do                                                                                         | Tikner does                                                                                                                            |
-| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| mention `@tikner` on an issue (or assign the issue to `tikner`) with an infrastructure request | writes the Terraform and the CI pipeline, validates them, opens a pull request from `tikner/issue-<n>`                                 |
-| mention `@tikner` on a pull request with a question                                            | answers in a comment                                                                                                                   |
-| add the `tikner:review` label to a pull request, or `review: on_pr` in TIKNER.md               | reviews the infrastructure: validation and security scan findings as comments on the lines                                             |
-| comment `@tikner triage`, add the `tikner:triage` label, or `triage: on_open` in TIKNER.md     | labels the issue (`tikner:ready`, `tikner:needs-info`, `tikner:not-infra`, and the repository's own labels) and points out a duplicate |
+| You do                                                                                                    | Tikner does                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| mention `@tikner` on an issue (or assign the issue to `tikner`) with an infrastructure request            | writes the Terraform and the CI pipeline, validates them, opens a pull request from `tikner/issue-<n>`                                 |
+| mention `@tikner` on a pull request with a question                                                       | answers in a comment                                                                                                                   |
+| add the `tikner:review` label to a pull request, or [automatically](#automatic-review-and-triage)         | reviews the infrastructure: validation and security scan findings as comments on the lines                                             |
+| comment `@tikner triage`, add the `tikner:triage` label, or [automatically](#automatic-review-and-triage) | labels the issue (`tikner:ready`, `tikner:needs-info`, `tikner:not-infra`, and the repository's own labels) and points out a duplicate |
 
 The deploy workflow Tikner generates posts the Terraform plan on pull requests, when it has access to the cloud.
 
@@ -62,11 +62,24 @@ jobs:
 
 - [`examples/tikner.yml`](./examples/tikner.yml): the PR assistant, on `@tikner` in issues and pull requests.
 - [`examples/tikner-auto-review.yml`](./examples/tikner-auto-review.yml) and [`examples/tikner-review-from-author.yml`](./examples/tikner-review-from-author.yml): code review on every pull request, or from given authors (application code review is not in tikner 0.0.2 yet).
-- [`examples/tikner-infra-review.yml`](./examples/tikner-infra-review.yml): infrastructure review, on the `tikner:review` label or with `review: on_pr`, its findings also in code scanning.
-- [`examples/tikner-triage.yml`](./examples/tikner-triage.yml): triage, on demand or with `triage: on_open`.
+- [`examples/tikner-infra-review.yml`](./examples/tikner-infra-review.yml): infrastructure review, on the `tikner:review` label or automatically ([Automatic review and triage](#automatic-review-and-triage)), its findings also in code scanning.
+- [`examples/tikner-triage.yml`](./examples/tikner-triage.yml): triage, on demand or automatically.
+- [`examples/tikner-pr-path-specific.yml`](./examples/tikner-pr-path-specific.yml): a review only when a pull request changes the files you list (Terraform and CI pipelines by default).
 - [`examples/tikner-validate.yml`](./examples/tikner-validate.yml): the review's checks without a model nor a key (`tikner validate`), in code scanning.
 
 The infrastructure review and the triage call `tikner run-event` directly, so that issues from outside contributors are triaged too and no comment is posted when a task is manual ([FAQ](./FAQ.md#why-do-the-triage-and-infrastructure-review-examples-not-use-this-action)).
+
+### Automatic review and triage
+
+Review and triage are manual by default. To make them automatic, put this at the very top of the repository's TIKNER.md (`review: on_pr` or `triage: on_open` alone, or lower in the file, is ignored):
+
+```markdown
+---
+automations:
+  review: on_pr # review every pull request
+  triage: on_open # triage every new issue
+---
+```
 
 `examples/tikner.yml` and `examples/tikner-triage.yml` both listen to `issues: opened`: with `triage: on_open`, an issue opened with `@tikner` in its body starts both. To avoid it, drop `opened` from `tikner.yml` and mention or assign Tikner after triage.
 

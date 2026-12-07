@@ -19,7 +19,16 @@ Some of this action's features need parts tikner 0.0.2 does not have yet. They s
 
 ## Why did my automatic infrastructure review not run?
 
-Reviews are manual by default: tikner skips `pull_request: opened` unless the repository's TIKNER.md has `review: on_pr`. Without it, add the `tikner:review` label to the pull request. [`examples/tikner-infra-review.yml`](./examples/tikner-infra-review.yml) calls `tikner run-event`, which stops before any model call or comment when the review is manual.
+Reviews are manual by default: tikner skips `pull_request: opened` unless the repository's TIKNER.md turns them on. Put this at the very top of TIKNER.md; `review: on_pr` alone, or lower in the file, is ignored:
+
+```markdown
+---
+automations:
+  review: on_pr
+---
+```
+
+Without it, add the `tikner:review` label to the pull request. [`examples/tikner-infra-review.yml`](./examples/tikner-infra-review.yml) calls `tikner run-event`, which stops before any model call or comment when the review is manual.
 
 ## Why does the review not show the Terraform plan?
 

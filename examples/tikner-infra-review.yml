@@ -6,10 +6,13 @@ name: Tikner Infrastructure Review
 # deploy workflow Tikner generates posts it on pull requests, when it has cloud access.
 #
 # - On demand: add the `tikner:review` label to the pull request.
-# - Automatically on every pull request (opened, pushed to, ready for review): add to
-#   the repository's TIKNER.md
+# - Automatically on every pull request (opened, pushed to, ready for review): put this
+#   at the very top of the repository's TIKNER.md (`review: on_pr` alone is ignored)
 #
-#     review: on_pr
+#     ---
+#     automations:
+#       review: on_pr
+#     ---
 #
 #   Reviews are manual by default.
 #
@@ -56,6 +59,7 @@ jobs:
       - name: Upload to code scanning
         if: always() && hashFiles('tikner.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true # code scanning needs a public repository or GitHub Advanced Security
         with:
           sarif_file: tikner.sarif
           category: tikner

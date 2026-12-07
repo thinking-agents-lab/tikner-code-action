@@ -22,6 +22,7 @@ jobs:
         uses: thinking-agents-lab/tikner-code-action@main
         with:
           thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           litellm_api_base: ${{ secrets.LITELLM_API_BASE }}
           timeout_minutes: "60"
           direct_prompt: |

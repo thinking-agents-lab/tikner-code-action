@@ -31,5 +31,6 @@ jobs:
 
             Be constructive and specific in your feedback. Give inline comments where applicable.
           thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           litellm_api_base: ${{ secrets.LITELLM_API_BASE }}
           allowed_tools: "mcp__github__add_pull_request_review_comment"
