@@ -1,0 +1,61 @@
+name: Tikner Infrastructure Review
+
+# Tikner reviews the infrastructure of a pull request: it validates the Terraform and
+# the CI pipeline, runs the security scan (checkov or trivy), and writes the findings
+# as review comments on the lines. The review does not contain the Terraform plan: the
+# deploy workflow Tikner generates posts it on pull requests, when it has cloud access.
+#
+# - On demand: add the `tikner:review` label to the pull request.
+# - Automatically on every pull request (opened, pushed to, ready for review): add to
+#   the repository's TIKNER.md
+#
+#     review: on_pr
+#
+#   Reviews are manual by default.
+#
+# This workflow calls `tikner run-event` directly, not tikner-code-action: the action
+# would post a "working" comment on every pull request even when the review is manual.
+# `tikner run-event` reads the event itself, reviews on the label, and on the other
+# events exits 0 before any model call or comment unless TIKNER.md has `review: on_pr`.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+jobs:
+  review:
+    if: github.event.action != 'labeled' || github.event.label.name == 'tikner:review'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # the progress comment
+      pull-requests: write # write the review
+      security-events: write # the findings in code scanning (last step)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+
+      - name: Install Tikner Code
+        run: npm install -g @thinking-agents-lab-ai/tikner-code@beta # tikner 0.0.2
+
+      - name: Review
+        run: tikner run-event --name tikner --sarif tikner.sarif
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          THINKING_AGENTS_LAB_API_KEY: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          LITELLM_API_BASE: ${{ secrets.LITELLM_API_BASE }}
+
+      # Optional: the review's findings in GitHub code scanning too
+      - name: Upload to code scanning
+        if: always() && hashFiles('tikner.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: tikner.sarif
+          category: tikner

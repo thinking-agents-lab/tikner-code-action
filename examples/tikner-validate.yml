@@ -1,0 +1,40 @@
+name: Tikner Validate
+
+# The checks of Tikner's infrastructure review, without a model nor a key: the security
+# scanner (checkov, trivy or none), Tikner's deployability rules and the checks of the
+# repository's skills, on the Terraform of the pull request. The findings go to GitHub
+# code scanning (the Security tab, and the pull request's lines).
+#
+# Exit codes: 0 nothing blocks, 1 a finding blocks, 2 nothing was checked.
+
+on:
+  pull_request:
+    paths: ["**/*.tf"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF report
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+
+      - name: Install Tikner Code
+        run: npm install -g @thinking-agents-lab-ai/tikner-code@beta # tikner 0.0.2
+
+      - name: Validate
+        run: tikner validate --scanner trivy --sarif tikner.sarif
+
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: tikner.sarif
+          category: tikner

@@ -8,7 +8,9 @@ jobs:
   auto-review:
     permissions:
       contents: read
-      id-token: write
+      pull-requests: write # write the review
+      issues: write # the progress comment
+      id-token: write # the GitHub App token exchange, when github_token is not given
     runs-on: ubuntu-latest
 
     steps:
@@ -28,5 +30,6 @@ jobs:
             - Overall architecture and design decisions
 
             Be constructive and specific in your feedback. Give inline comments where applicable.
-          tikner_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          litellm_api_base: ${{ secrets.LITELLM_API_BASE }}
           allowed_tools: "mcp__github__add_pull_request_review_comment"

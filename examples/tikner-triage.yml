@@ -1,0 +1,52 @@
+name: Tikner Triage
+
+# Tikner triages an issue and labels it `tikner:ready` (an infrastructure request it can
+# deploy), `tikner:needs-info` (it asks what is missing) or `tikner:not-infra`.
+#
+# - On demand: comment `@tikner triage`, or add the `tikner:triage` label.
+# - Automatically on every new issue: add to the repository's TIKNER.md
+#
+#     triage: on_open
+#
+# This workflow calls `tikner run-event` directly, not tikner-code-action: the action
+# stops when the issue's author has no write access, so issues opened by outside
+# contributors would never be triaged. `tikner run-event` reads the event itself, does
+# not check the author's rights for an automatic job, and exits 0 when the event does
+# not call it.
+
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+
+jobs:
+  triage:
+    if: |
+      github.event.action == 'opened' ||
+      github.event.label.name == 'tikner:triage' ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@tikner triage'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # the labels and the triage comment
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+
+      - name: Install Tikner Code
+        run: npm install -g @thinking-agents-lab-ai/tikner-code@beta # tikner 0.0.2
+
+      - name: Triage
+        run: tikner run-event --name tikner
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          THINKING_AGENTS_LAB_API_KEY: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          LITELLM_API_BASE: ${{ secrets.LITELLM_API_BASE }}

@@ -10,13 +10,10 @@ import type {
 const defaultInputs = {
   triggerPhrase: "/tikner",
   assigneeTrigger: "",
-  anthropicModel: "claude-3-7-sonnet-20250219",
   allowedTools: "",
   disallowedTools: "",
   customInstructions: "",
   directPrompt: "",
-  useBedrock: false,
-  useVertex: false,
   timeoutMinutes: 30,
 };
 
