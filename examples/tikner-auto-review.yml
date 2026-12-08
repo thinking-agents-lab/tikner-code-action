@@ -1,5 +1,13 @@
 name: Tikner Auto Review
 
+# tikner reviews a pull request on its own only when the repository's TIKNER.md turns it on. Put this at the very
+# top of TIKNER.md (`review: on_pr` alone, or lower in the file, is ignored); without it, this workflow does nothing:
+#
+#   ---
+#   automations:
+#     review: on_pr
+#   ---
+
 on:
   pull_request:
     types: [opened, synchronize]
@@ -23,7 +31,6 @@ jobs:
         with:
           thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          litellm_api_base: ${{ secrets.LITELLM_API_BASE }}
           timeout_minutes: "60"
           direct_prompt: |
             Please review this pull request and provide comprehensive feedback.

@@ -126,7 +126,7 @@ async function run() {
               `${entityType} #${context.entityNumber}: Changes from Tikner`,
             );
             const prBody = encodeURIComponent(
-              `This PR addresses ${entityType.toLowerCase()} #${context.entityNumber}\n\nGenerated with [Tikner Code](https://tikner.ai/code)`,
+              `This PR addresses ${entityType.toLowerCase()} #${context.entityNumber}\n\nGenerated with [Tikner Code](https://github.com/thinking-agents-lab/tikner-code)`,
             );
             const prUrl = `${serverUrl}/${owner}/${repo}/compare/${defaultBranch}...${tiknerBranch}?quick_pull=1&title=${prTitle}&body=${prBody}`;
             prLink = `\n[Create a PR](${prUrl})`;

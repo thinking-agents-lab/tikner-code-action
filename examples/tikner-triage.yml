@@ -53,4 +53,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           THINKING_AGENTS_LAB_API_KEY: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
-          LITELLM_API_BASE: ${{ secrets.LITELLM_API_BASE }}

@@ -39,19 +39,16 @@ inputs:
     required: false
     default: "beta"
   tikner_model:
-    description: "Put every agent on this model of an OpenAI-compatible provider (TIKNER_MODEL); litellm_api_base and the key are then the provider's"
+    description: "Put every agent on this model of Tikner's proxy (TIKNER_MODEL). Empty: Tikner's own choice"
     required: false
     default: ""
 
   # Auth configuration
   thinking_agents_lab_api_key:
-    description: "The key of the LiteLLM proxy Tikner reaches its models through: the only key the action takes"
+    description: "Your Tikner key (the one `tikner login` takes): the only key the action takes. tikner knows its proxy's address"
     required: true
-  litellm_api_base:
-    description: "The address of the LiteLLM proxy (with tikner_model: the provider's OpenAI-compatible address)"
-    required: false
   github_token:
-    description: "GitHub token with repo and pull request permissions (optional if using GitHub App)"
+    description: "GitHub token with repo and pull request permissions. Required for now: the GitHub App token server is not online yet"
     required: false
   timeout_minutes:
     description: "Timeout in minutes for execution"
@@ -136,9 +133,8 @@ runs:
         TIKNER_MODEL: ${{ inputs.tikner_model }}
         GITHUB_TOKEN: ${{ steps.prepare.outputs.GITHUB_TOKEN }}
 
-        # Provider configuration: tikner reaches its models through the LiteLLM proxy
+        # tikner reaches its models through Tikner's proxy (https://api.tikner.com) with this key
         THINKING_AGENTS_LAB_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
-        LITELLM_API_BASE: ${{ inputs.litellm_api_base }}
 
         # The workflow's own instruction, out of band: when this variable is set, tikner
         # never reads a <direct_prompt> tag, which an issue's text could imitate.

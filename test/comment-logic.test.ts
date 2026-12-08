@@ -198,7 +198,7 @@ describe("updateCommentBody", () => {
 
     it("handles PR links with unencoded spaces and special characters", () => {
       const unEncodedUrl =
-        "https://github.com/owner/repo/compare/main...feature-branch?quick_pull=1&title=fix: update welcome message&body=Generated with [Tikner Code](https://tikner.ai/code)";
+        "https://github.com/owner/repo/compare/main...feature-branch?quick_pull=1&title=fix: update welcome message&body=Generated with [Tikner Code](https://github.com/thinking-agents-lab/tikner-code)";
       const expectedEncodedUrl =
         "https://github.com/owner/repo/compare/main...feature-branch?quick_pull=1&title=fix%3A+update+welcome+message&body=Generated+with+%5BTikner+Code%5D%28https%3A%2F%2Ftikner.ai%2Fcode%29";
       const input = {

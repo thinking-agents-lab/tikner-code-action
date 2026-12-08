@@ -35,6 +35,5 @@ jobs:
           timeout_minutes: "60"
           thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          litellm_api_base: ${{ secrets.LITELLM_API_BASE }}
           allowed_tools: "Bash(bun install),Bash(bun test:*),Bash(bun run format),Bash(bun typecheck)"
           custom_instructions: "You have also been granted tools for editing files and running bun commands (install, run, test) for testing your changes."

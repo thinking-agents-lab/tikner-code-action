@@ -1,6 +1,6 @@
 # Tikner Code Action (Research Preview)
 
-A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs and issues that can answer questions and implement code changes. This action listens for a trigger phrase in comments and activates Tikner act on the request. It reaches its models through the Thinking Agents Lab LiteLLM proxy, with `thinking_agents_lab_api_key`.
+A general-purpose [Tikner Code](https://github.com/thinking-agents-lab/tikner-code) action for GitHub PRs and issues that can answer questions and implement code changes. This action listens for a trigger phrase in comments and activates Tikner act on the request. It reaches its models through Tikner's proxy with your Tikner key, `thinking_agents_lab_api_key`: tikner knows the proxy's address.
 
 ## Features
 
@@ -10,7 +10,7 @@ A general-purpose [Tikner Code](https://tikner.ai/code) action for GitHub PRs an
 - 💬 **PR/Issue Integration**: Works seamlessly with GitHub comments and PR reviews
 - 🛠️ **Flexible Tool Access**: Access to GitHub APIs and file operations (additional tools can be enabled via configuration)
 - 📋 **Progress Tracking**: Visual progress indicators with checkboxes that dynamically update as Tikner completes tasks
-- 🏃 **Runs on Your Infrastructure**: The action executes entirely on your own GitHub runner (Thinking Agents Lab API calls go to your chosen provider)
+- 🏃 **Runs on Your Infrastructure**: The action executes entirely on your own GitHub runner (the model calls go to Tikner's proxy)
 
 ## Infrastructure with tikner 0.0.2
 
@@ -25,7 +25,7 @@ Tikner writes and changes Terraform and CI pipelines, validates them, runs a sec
 
 The deploy workflow Tikner generates posts the Terraform plan on pull requests, when it has access to the cloud.
 
-Some features of this action wait for parts tikner 0.0.2 does not have yet (running commands, application code, the GitHub App token exchange): they stay, and work once tikner ships them. See the [FAQ](./FAQ.md#what-does-tikner-002-do-and-what-is-still-coming).
+Some features of this action wait for parts tikner 0.0.2 does not have yet (running commands, application code, the GitHub App token server): they stay, and work once tikner ships them. See the [FAQ](./FAQ.md#what-does-tikner-002-do-and-what-is-still-coming).
 
 ## Quick start
 
@@ -45,7 +45,7 @@ jobs:
       contents: write # push the branch
       issues: write # the progress comment
       pull-requests: write # open the pull request
-      id-token: write # the GitHub App token exchange, when github_token is not given
+      id-token: write # for the GitHub App token, once its server is online
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +53,6 @@ jobs:
       - uses: thinking-agents-lab/tikner-code-action@main
         with:
           thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
-          litellm_api_base: ${{ secrets.LITELLM_API_BASE }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           assignee_trigger: tikner
 ```
@@ -85,21 +84,20 @@ automations:
 
 ## Inputs
 
-| Input                         | Default   | Description                                                                                                                                                        |
-| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `thinking_agents_lab_api_key` |           | The key of the LiteLLM proxy Tikner reaches its models through                                                                                                     |
-| `litellm_api_base`            |           | The address of the LiteLLM proxy                                                                                                                                   |
-| `tikner_model`                |           | Every agent on this model of an OpenAI-compatible provider (`TIKNER_MODEL`); `litellm_api_base` and the key are then the provider's                                |
-| `github_token`                |           | The token Tikner comments, pushes and opens pull requests with. Without it, the action exchanges the workflow's OIDC token for a GitHub App token (not online yet) |
-| `trigger_phrase`              | `@tikner` | The phrase to look for in comments and issues                                                                                                                      |
-| `assignee_trigger`            |           | The assignee that calls Tikner (e.g. `tikner`)                                                                                                                     |
-| `direct_prompt`               |           | The workflow's own instruction (bypasses trigger detection), passed to tikner as `TIKNER_DIRECT_PROMPT`                                                            |
-| `prompt`                      |           | The same as `direct_prompt`, as the original's later versions name it                                                                                              |
-| `custom_instructions`         |           | Additional instructions for Tikner                                                                                                                                 |
-| `allowed_tools`               |           | Additional tools for Tikner to use                                                                                                                                 |
-| `disallowed_tools`            |           | Tools Tikner must not use                                                                                                                                          |
-| `tikner_version`              | `beta`    | The version or npm tag of `@thinking-agents-lab-ai/tikner-code` to install                                                                                         |
-| `timeout_minutes`             | `30`      | Timeout for Tikner's run                                                                                                                                           |
+| Input                         | Default   | Description                                                                                                                                                         |
+| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thinking_agents_lab_api_key` |           | Your Tikner key (the one `tikner login` takes). tikner knows its proxy's address                                                                                    |
+| `tikner_model`                |           | Every agent on this model of Tikner's proxy (`TIKNER_MODEL`). Empty: Tikner's own choice                                                                            |
+| `github_token`                |           | The token Tikner comments, pushes and opens pull requests with. **Required for now**: without it the action asks a GitHub App token server, which is not online yet |
+| `trigger_phrase`              | `@tikner` | The phrase to look for in comments and issues                                                                                                                       |
+| `assignee_trigger`            |           | The assignee that calls Tikner (e.g. `tikner`)                                                                                                                      |
+| `direct_prompt`               |           | The workflow's own instruction (bypasses trigger detection), passed to tikner as `TIKNER_DIRECT_PROMPT`                                                             |
+| `prompt`                      |           | The same as `direct_prompt`, as the original's later versions name it                                                                                               |
+| `custom_instructions`         |           | Additional instructions for Tikner                                                                                                                                  |
+| `allowed_tools`               |           | Additional tools for Tikner to use                                                                                                                                  |
+| `disallowed_tools`            |           | Tools Tikner must not use                                                                                                                                           |
+| `tikner_version`              | `beta`    | The version or npm tag of `@thinking-agents-lab-ai/tikner-code` to install                                                                                          |
+| `timeout_minutes`             | `30`      | Timeout for Tikner's run                                                                                                                                            |
 
 `direct_prompt` reaches tikner out of band, as the `TIKNER_DIRECT_PROMPT` environment variable: tikner then never reads a `<direct_prompt>` tag from the prompt, so an issue's or comment's text cannot pass itself off as the workflow's instruction.
 

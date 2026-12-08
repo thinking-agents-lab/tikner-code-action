@@ -13,9 +13,18 @@ Some of this action's features need parts tikner 0.0.2 does not have yet. They s
 | `allowed_tools: "Bash(…)"` (running commands, tests)                                                          | Not yet: `Bash(…)` is ignored                                                    |
 | Code review of application code (`examples/tikner-auto-review.yml`, `examples/tikner-review-from-author.yml`) | Not yet: the review covers the infrastructure (validation and security findings) |
 | Implementing changes in application code                                                                      | Not yet: infrastructure files only                                               |
-| MCP write tools in `allowed_tools` (e.g. `mcp__github__add_pull_request_review_comment`)                      | Called by tikner's own code, not by the model yet                                |
-| The GitHub App token (OIDC exchange, without `github_token`)                                                  | Not yet: the exchange endpoint is not online; pass `github_token`                |
-| Command files (`.tikner/commands/*.md`, `prompt: "/name …"`)                                                  | Not yet                                                                          |
+| The GitHub App token (OIDC exchange, without `github_token`)                                                  | Not yet: its server is not online, so `github_token` is required                 |
+
+These work in tikner 0.0.2:
+
+- MCP tools in `allowed_tools` (e.g. `mcp__github__add_pull_request_review_comment`): the model calls them when it answers a request.
+- Command files: `.tikner/commands/*.md`, and `prompt: "/name …"`.
+- `--permission-prompt-tool`: an MCP tool that allows or refuses each action.
+- Images in issues: tikner reads the diagrams and screenshots attached to the issue itself.
+
+## Which key and which model does the action use?
+
+`thinking_agents_lab_api_key` is your Tikner key, the one `tikner login` takes. tikner sends its model calls to Tikner's proxy (`https://api.tikner.com`), whose address is built into the binary: there is nothing to set. `tikner_model` only picks one of the proxy's models. A provider's own key (OpenAI, Gemini...) is refused.
 
 ## Why did my automatic infrastructure review not run?
 
@@ -48,7 +57,7 @@ Events caused by `GITHUB_TOKEN` do not start other workflows. Use a GitHub App t
 
 ## Which permissions does the job need?
 
-`contents: write`, `issues: write` and `pull-requests: write`, to push the branch, comment and open the pull request. Keep `id-token: write` for the GitHub App token exchange (used when `github_token` is not given).
+`contents: write`, `issues: write` and `pull-requests: write`, to push the branch, comment and open the pull request. Pass `github_token`: it is required for now, as the GitHub App token server is not online yet. `id-token: write` is only for that exchange, once it is online.
 
 ## Can a comment inject instructions through `direct_prompt`?
 
