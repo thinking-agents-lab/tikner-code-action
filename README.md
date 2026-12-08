@@ -1,16 +1,16 @@
 # Tikner Code Action (Research Preview)
 
-A general-purpose [Tikner Code](https://github.com/thinking-agents-lab/tikner-code) action for GitHub PRs and issues that can answer questions and implement code changes. This action listens for a trigger phrase in comments and activates Tikner act on the request. It reaches its models through Tikner's proxy with your Tikner key, `thinking_agents_lab_api_key`: tikner knows the proxy's address.
+A [Tikner Code](https://github.com/thinking-agents-lab/tikner-code) action for infrastructure in GitHub issues and pull requests. Mention `@tikner` in an issue: it writes the Terraform and the CI pipeline, validates them and opens a pull request. It also reviews infrastructure changes, triages issues and answers questions. You need one key, your Tikner key (`thinking_agents_lab_api_key`).
 
 ## Features
 
-- 🤖 **Interactive Code Assistant**: Tikner can answer questions about code, architecture, and programming
-- 🔍 **Code Review**: Analyzes PR changes and suggests improvements
-- ✨ **Code Implementation**: Can implement simple fixes, refactoring, and even new features
-- 💬 **PR/Issue Integration**: Works seamlessly with GitHub comments and PR reviews
-- 🛠️ **Flexible Tool Access**: Access to GitHub APIs and file operations (additional tools can be enabled via configuration)
-- 📋 **Progress Tracking**: Visual progress indicators with checkboxes that dynamically update as Tikner completes tasks
-- 🏃 **Runs on Your Infrastructure**: The action executes entirely on your own GitHub runner (the model calls go to Tikner's proxy)
+- 🏗️ **Infrastructure as a pull request**: writes and changes Terraform and CI pipelines from an issue
+- ✅ **Validated**: checks the Terraform and runs a security scan (checkov or trivy)
+- 🔍 **Infrastructure review**: puts the findings as comments on the lines of a pull request
+- 🏷️ **Issue triage**: labels issues and points out duplicates
+- 💬 **Answers**: replies to questions about the repository in a comment
+- 📋 **Progress tracking**: one comment, updated while Tikner works
+- 🏃 **Runs on your GitHub runner**: only the model calls go to Tikner's proxy
 
 ## Infrastructure with tikner 0.0.2
 
