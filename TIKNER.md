@@ -60,4 +60,4 @@ src/
 
 - `action.yml` installs `@thinking-agents-lab-ai/tikner-code@<tikner_version>` and runs `tikner -p --output-format stream-json` on the prompt `prepare.ts` wrote (`/tmp/tikner-prompts/tikner-prompt.txt`), with `--allowedTools`, `--disallowedTools` and `--mcp-config` from `prepare.ts`. The output goes to `/tmp/tikner-execution-output.json`; exit 0 is `success`, 2 `needs_input`, anything else `failure`. tikner-code-base-action is a mirror: this action does not depend on it.
 - tikner 0.0.2 recognizes this action's prompt (`<formatted_context>`) and does the GitHub work itself with the action's token (action mode): the progress comment, the branch and pull request, or a review. The run's subject comes from the workflow's event; the workflow's instruction comes from `TIKNER_DIRECT_PROMPT`.
-- The model is reached through Tikner's proxy (`https://api.tikner.com`, known to the binary) with `THINKING_AGENTS_LAB_API_KEY`; `TIKNER_MODEL` picks one of the proxy's models.
+- The model is reached through Tikner's proxy (`https://api.thinkingagentslab.com`, known to the binary) with `THINKING_AGENTS_LAB_API_KEY`; `TIKNER_MODEL` picks one of the proxy's models.

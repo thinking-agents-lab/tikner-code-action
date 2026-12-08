@@ -133,7 +133,7 @@ runs:
         TIKNER_MODEL: ${{ inputs.tikner_model }}
         GITHUB_TOKEN: ${{ steps.prepare.outputs.GITHUB_TOKEN }}
 
-        # tikner reaches its models through Tikner's proxy (https://api.tikner.com) with this key
+        # tikner reaches its models through Tikner's proxy (https://api.thinkingagentslab.com) with this key
         THINKING_AGENTS_LAB_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
 
         # The workflow's own instruction, out of band: when this variable is set, tikner

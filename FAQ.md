@@ -24,7 +24,7 @@ These work in tikner 0.0.2:
 
 ## Which key and which model does the action use?
 
-`thinking_agents_lab_api_key` is your Tikner key, the one `tikner login` takes. tikner sends its model calls to Tikner's proxy (`https://api.tikner.com`), whose address is built into the binary: there is nothing to set. `tikner_model` only picks one of the proxy's models. A provider's own key (OpenAI, Gemini...) is refused.
+`thinking_agents_lab_api_key` is your Tikner key, the one `tikner login` takes. tikner sends its model calls to Tikner's proxy (`https://api.thinkingagentslab.com`), whose address is built into the binary: there is nothing to set. `tikner_model` only picks one of the proxy's models. A provider's own key (OpenAI, Gemini...) is refused.
 
 ## Why did my automatic infrastructure review not run?
 
