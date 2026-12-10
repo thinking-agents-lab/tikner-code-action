@@ -1,5 +1,5 @@
 name: "Tikner Action"
-description: "General-purpose Tikner agent for GitHub PRs and issues. Can answer questions and implement code changes."
+description: "Tikner agent for GitHub PRs and issues: infrastructure as a pull request (Terraform, CI, validated and scanned), reviews, triage and answers."
 branding:
   icon: "at-sign"
   color: "orange"
@@ -14,10 +14,6 @@ inputs:
     required: false
 
   # Tikner Code configuration
-  anthropic_model:
-    description: "Model to use (provider-specific format required for Bedrock/Vertex)"
-    required: false
-    default: "claude-3-7-sonnet-20250219"
   allowed_tools:
     description: "Additional tools for Tikner to use (the base GitHub tools will always be included)"
     required: false
@@ -31,32 +27,54 @@ inputs:
     required: false
     default: ""
   direct_prompt:
-    description: "Direct instruction for Tikner (bypasses normal trigger detection)"
+    description: "Direct instruction for Tikner (bypasses normal trigger detection); passed to tikner out of band, as TIKNER_DIRECT_PROMPT"
+    required: false
+    default: ""
+  prompt:
+    description: "Instruction for Tikner, as the original's later versions name it: the same as direct_prompt (used when direct_prompt is empty)"
+    required: false
+    default: ""
+  tikner_version:
+    description: "The version (or npm tag) of @thinking-agents-lab-ai/tikner-code to install"
+    required: false
+    default: "beta"
+  litellm_api_base:
+    description: "LiteLLM proxy address. Only the public Tikner proxy is accepted; this value defaults to and should remain https://api.thinkingagentslab.com"
+    required: false
+    default: "https://api.thinkingagentslab.com"
+  tikner_model:
+    description: "A model available on the Tikner public LiteLLM proxy (TIKNER_MODEL). Empty: Tikner's own choice"
+    required: false
+    default: ""
+  max_turns:
+    description: "Maximum number of conversation turns (default: no limit)"
+    required: false
+    default: ""
+  permission_mode:
+    description: "Tikner's --permission-mode: acceptEdits, auto or bypassPermissions write the files; default, dontAsk or plan write nothing"
+    required: false
+    default: "acceptEdits"
+  sarif_file:
+    description: "Write validation findings to this file as SARIF (tikner --sarif), for GitHub code scanning"
     required: false
     default: ""
 
   # Auth configuration
-  anthropic_api_key:
-    description: "Anthropic API key (required for direct API, not needed for Bedrock/Vertex)"
-    required: false
+  thinking_agents_lab_api_key:
+    description: "Your Tikner key from the public LiteLLM proxy (the same key accepted by tikner login); provider keys are not supported"
+    required: true
   github_token:
-    description: "GitHub token with repo and pull request permissions (optional if using GitHub App)"
+    description: "GitHub token with repo and pull request permissions. Required for now: the GitHub App token server is not online yet"
     required: false
-  use_bedrock:
-    description: "Use Amazon Bedrock with OIDC authentication instead of direct Anthropic API"
-    required: false
-    default: "false"
-  use_vertex:
-    description: "Use Google Vertex AI with OIDC authentication instead of direct Anthropic API"
-    required: false
-    default: "false"
-
   timeout_minutes:
     description: "Timeout in minutes for execution"
     required: false
     default: "30"
 
 outputs:
+  conclusion:
+    description: "Tikner Code's conclusion: 'success', 'needs_input' (Tikner asked questions in its comment) or 'failure'"
+    value: ${{ steps.tikner-code.outputs.conclusion }}
   execution_file:
     description: "Path to the Tikner Code execution output file"
     value: ${{ steps.tikner-code.outputs.execution_file }}
@@ -84,47 +102,74 @@ runs:
         TRIGGER_PHRASE: ${{ inputs.trigger_phrase }}
         ASSIGNEE_TRIGGER: ${{ inputs.assignee_trigger }}
         ALLOWED_TOOLS: ${{ inputs.allowed_tools }}
+        DISALLOWED_TOOLS: ${{ inputs.disallowed_tools }}
         CUSTOM_INSTRUCTIONS: ${{ inputs.custom_instructions }}
-        DIRECT_PROMPT: ${{ inputs.direct_prompt }}
+        DIRECT_PROMPT: ${{ inputs.direct_prompt || inputs.prompt }}
         OVERRIDE_GITHUB_TOKEN: ${{ inputs.github_token }}
         GITHUB_RUN_ID: ${{ github.run_id }}
+
+    - name: Install Tikner Code
+      if: steps.prepare.outputs.contains_trigger == 'true'
+      shell: bash
+      run: npm install -g "@thinking-agents-lab-ai/tikner-code@${{ inputs.tikner_version }}"
 
     - name: Run Tikner Code
       id: tikner-code
       if: steps.prepare.outputs.contains_trigger == 'true'
-      uses: thinking-agents-lab/tikner-code-base-action@beta
-      with:
-        prompt_file: /tmp/tikner-prompts/tikner-prompt.txt
-        allowed_tools: ${{ env.ALLOWED_TOOLS }}
-        disallowed_tools: ${{ env.DISALLOWED_TOOLS }}
-        timeout_minutes: ${{ inputs.timeout_minutes }}
-        anthropic_model: ${{ inputs.anthropic_model }}
-        mcp_config: ${{ steps.prepare.outputs.mcp_config }}
-        use_bedrock: ${{ inputs.use_bedrock }}
-        use_vertex: ${{ inputs.use_vertex }}
-        anthropic_api_key: ${{ inputs.anthropic_api_key }}
+      shell: bash
+      run: |
+        # tikner on the prompt prepare.ts wrote; ALLOWED_TOOLS and DISALLOWED_TOOLS were exported by prepare.ts
+        if [[ "$LITELLM_API_BASE" != "https://api.thinkingagentslab.com" ]]; then
+          echo "Only the public Tikner proxy is accepted: https://api.thinkingagentslab.com" >&2
+          exit 1
+        fi
+        args=(-p --verbose --output-format stream-json --trust-project-mcp)
+        [ -n "$ALLOWED_TOOLS" ] && args+=(--allowedTools "$ALLOWED_TOOLS")
+        [ -n "$DISALLOWED_TOOLS" ] && args+=(--disallowedTools "$DISALLOWED_TOOLS")
+        [ -n "$MAX_TURNS" ] && args+=(--max-turns "$MAX_TURNS")
+        [ -n "$PERMISSION_MODE" ] && args+=(--permission-mode "$PERMISSION_MODE")
+        [ -n "$MCP_CONFIG" ] && args+=(--mcp-config "$MCP_CONFIG")
+        [ -n "$SARIF_FILE" ] && args+=(--sarif "$SARIF_FILE")
+
+        output=/tmp/tikner-output.jsonl
+        execution_file=/tmp/tikner-execution-output.json
+        set +e # read tikner's exit code instead of stopping on it
+        timeout "${TIMEOUT_MINUTES}m" tikner "${args[@]}" < /tmp/tikner-prompts/tikner-prompt.txt | tee "$output"
+        code=${PIPESTATUS[0]}
+        set -e
+
+        # the messages as one JSON array, as update-comment-link.ts reads them
+        jq -s '.' "$output" > "$execution_file" 2>/dev/null || echo '[]' > "$execution_file"
+        echo "execution_file=$execution_file" >> "$GITHUB_OUTPUT"
+
+        # 0 done or answered, 2 tikner asks questions (it posted them), anything else failed (124: timed out)
+        case $code in
+          0) echo "conclusion=success" >> "$GITHUB_OUTPUT" ;;
+          2) echo "conclusion=needs_input" >> "$GITHUB_OUTPUT" ;;
+          *) echo "conclusion=failure" >> "$GITHUB_OUTPUT"; exit "$code" ;;
+        esac
       env:
+        TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+        MAX_TURNS: ${{ inputs.max_turns }}
+        PERMISSION_MODE: ${{ inputs.permission_mode }}
+        MCP_CONFIG: ${{ steps.prepare.outputs.mcp_config }}
+        SARIF_FILE: ${{ inputs.sarif_file }}
+        TIKNER_CODE_ACTION: "1"
+
         # Model configuration
-        ANTHROPIC_MODEL: ${{ inputs.anthropic_model }}
+        TIKNER_MODEL: ${{ inputs.tikner_model }}
         GITHUB_TOKEN: ${{ steps.prepare.outputs.GITHUB_TOKEN }}
 
-        # AWS configuration
-        AWS_REGION: ${{ env.AWS_REGION }}
-        AWS_ACCESS_KEY_ID: ${{ env.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ env.AWS_SECRET_ACCESS_KEY }}
-        AWS_SESSION_TOKEN: ${{ env.AWS_SESSION_TOKEN }}
-        ANTHROPIC_BEDROCK_BASE_URL: ${{ env.ANTHROPIC_BEDROCK_BASE_URL }}
+        # tikner reaches its models through Tikner's proxy (https://api.thinkingagentslab.com) with this key
+        THINKING_AGENTS_LAB_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
 
-        # GCP configuration
-        ANTHROPIC_VERTEX_PROJECT_ID: ${{ env.ANTHROPIC_VERTEX_PROJECT_ID }}
-        CLOUD_ML_REGION: ${{ env.CLOUD_ML_REGION }}
-        GOOGLE_APPLICATION_CREDENTIALS: ${{ env.GOOGLE_APPLICATION_CREDENTIALS }}
-        ANTHROPIC_VERTEX_BASE_URL: ${{ env.ANTHROPIC_VERTEX_BASE_URL }}
+        # The workflow's own instruction, out of band: when this variable is set, tikner
+        # never reads a <direct_prompt> tag, which an issue's text could imitate.
+        TIKNER_DIRECT_PROMPT: ${{ inputs.direct_prompt || inputs.prompt }}
 
-        # Model-specific regions for Vertex
-        VERTEX_REGION_CLAUDE_3_5_HAIKU: ${{ env.VERTEX_REGION_CLAUDE_3_5_HAIKU }}
-        VERTEX_REGION_CLAUDE_3_5_SONNET: ${{ env.VERTEX_REGION_CLAUDE_3_5_SONNET }}
-        VERTEX_REGION_CLAUDE_3_7_SONNET: ${{ env.VERTEX_REGION_CLAUDE_3_7_SONNET }}
+        # Tikner is supported only through this public LiteLLM proxy.
+        LITELLM_API_BASE: ${{ inputs.litellm_api_base }}
+        LITELLM_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
 
     - name: Update comment with job link
       if: steps.prepare.outputs.contains_trigger == 'true' && steps.prepare.outputs.tikner_comment_id && always()
@@ -142,7 +187,7 @@ runs:
         TIKNER_BRANCH: ${{ steps.prepare.outputs.TIKNER_BRANCH }}
         IS_PR: ${{ github.event.issue.pull_request != null || github.event_name == 'pull_request_review_comment' }}
         DEFAULT_BRANCH: ${{ steps.prepare.outputs.DEFAULT_BRANCH }}
-        TIKNER_SUCCESS: ${{ steps.tikner-code.outputs.conclusion == 'success' }}
+        TIKNER_SUCCESS: ${{ steps.tikner-code.outputs.conclusion == 'success' || steps.tikner-code.outputs.conclusion == 'needs_input' }}
         OUTPUT_FILE: ${{ steps.tikner-code.outputs.execution_file || '' }}
         TRIGGER_USERNAME: ${{ github.event.comment.user.login || github.event.issue.user.login || github.event.pull_request.user.login || github.event.sender.login || github.triggering_actor || github.actor || '' }}
 
