@@ -1,5 +1,5 @@
 name: "Tikner Action"
-description: "Tikner agent for GitHub PRs and issues: infrastructure as a pull request (Terraform, CI, validated and scanned), reviews, triage and answers."
+description: "Tikner for GitHub pull requests and issues: Terraform and CI written, validated and scanned, plus reviews and triage."
 branding:
   icon: "at-sign"
   color: "orange"
