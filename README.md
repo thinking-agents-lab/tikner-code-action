@@ -84,20 +84,21 @@ automations:
 
 ## Inputs
 
-| Input                         | Default   | Description                                                                                                                                                         |
-| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `thinking_agents_lab_api_key` |           | Your Tikner key (the one `tikner login` takes). tikner knows its proxy's address                                                                                    |
-| `tikner_model`                |           | Every agent on this model of Tikner's proxy (`TIKNER_MODEL`). Empty: Tikner's own choice                                                                            |
-| `github_token`                |           | The token Tikner comments, pushes and opens pull requests with. **Required for now**: without it the action asks a GitHub App token server, which is not online yet |
-| `trigger_phrase`              | `@tikner` | The phrase to look for in comments and issues                                                                                                                       |
-| `assignee_trigger`            |           | The assignee that calls Tikner (e.g. `tikner`)                                                                                                                      |
-| `direct_prompt`               |           | The workflow's own instruction (bypasses trigger detection), passed to tikner as `TIKNER_DIRECT_PROMPT`                                                             |
-| `prompt`                      |           | The same as `direct_prompt`, as the original's later versions name it                                                                                               |
-| `custom_instructions`         |           | Additional instructions for Tikner                                                                                                                                  |
-| `allowed_tools`               |           | Additional tools for Tikner to use                                                                                                                                  |
-| `disallowed_tools`            |           | Tools Tikner must not use                                                                                                                                           |
-| `tikner_version`              | `beta`    | The version or npm tag of `@thinking-agents-lab-ai/tikner-code` to install                                                                                          |
-| `timeout_minutes`             | `30`      | Timeout for Tikner's run                                                                                                                                            |
+| Input                         | Default                             | Description                                                                                                                                                         |
+| ----------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thinking_agents_lab_api_key` |                                     | **Required.** A key from the public Tikner LiteLLM proxy (the key `tikner login` checks). Provider keys such as OpenAI or Gemini keys are not supported             |
+| `litellm_api_base`            | `https://api.thinkingagentslab.com` | Optional LiteLLM proxy address. Tikner currently supports the public Tikner proxy; custom proxy addresses are not supported                                         |
+| `tikner_model`                |                                     | Every agent on a model offered by the public Tikner proxy (`TIKNER_MODEL`). Empty: Tikner's own choice. The model must exist in the public proxy                    |
+| `github_token`                |                                     | The token Tikner comments, pushes and opens pull requests with. **Required for now**: without it the action asks a GitHub App token server, which is not online yet |
+| `trigger_phrase`              | `@tikner`                           | The phrase to look for in comments and issues                                                                                                                       |
+| `assignee_trigger`            |                                     | The assignee that calls Tikner (e.g. `tikner`)                                                                                                                      |
+| `direct_prompt`               |                                     | The workflow's own instruction (bypasses trigger detection), passed to tikner as `TIKNER_DIRECT_PROMPT`                                                             |
+| `prompt`                      |                                     | The same as `direct_prompt`, as the original's later versions name it                                                                                               |
+| `custom_instructions`         |                                     | Additional instructions for Tikner                                                                                                                                  |
+| `allowed_tools`               |                                     | Additional tools for Tikner to use                                                                                                                                  |
+| `disallowed_tools`            |                                     | Tools Tikner must not use                                                                                                                                           |
+| `tikner_version`              | `beta`                              | The version or npm tag of `@thinking-agents-lab-ai/tikner-code` to install                                                                                          |
+| `timeout_minutes`             | `30`                                | Timeout for Tikner's run                                                                                                                                            |
 
 `direct_prompt` reaches tikner out of band, as the `TIKNER_DIRECT_PROMPT` environment variable: tikner then never reads a `<direct_prompt>` tag from the prompt, so an issue's or comment's text cannot pass itself off as the workflow's instruction.
 

@@ -38,14 +38,30 @@ inputs:
     description: "The version (or npm tag) of @thinking-agents-lab-ai/tikner-code to install"
     required: false
     default: "beta"
+  litellm_api_base:
+    description: "LiteLLM proxy address. Only the public Tikner proxy is accepted; this value defaults to and should remain https://api.thinkingagentslab.com"
+    required: false
+    default: "https://api.thinkingagentslab.com"
   tikner_model:
-    description: "Put every agent on this model of Tikner's proxy (TIKNER_MODEL). Empty: Tikner's own choice"
+    description: "A model available on the Tikner public LiteLLM proxy (TIKNER_MODEL). Empty: Tikner's own choice"
+    required: false
+    default: ""
+  max_turns:
+    description: "Maximum number of conversation turns (default: no limit)"
+    required: false
+    default: ""
+  permission_mode:
+    description: "Tikner's --permission-mode: acceptEdits, auto or bypassPermissions write the files; default, dontAsk or plan write nothing"
+    required: false
+    default: "acceptEdits"
+  sarif_file:
+    description: "Write validation findings to this file as SARIF (tikner --sarif), for GitHub code scanning"
     required: false
     default: ""
 
   # Auth configuration
   thinking_agents_lab_api_key:
-    description: "Your Tikner key (the one `tikner login` takes): the only key the action takes. tikner knows its proxy's address"
+    description: "Your Tikner key from the public LiteLLM proxy (the same key accepted by tikner login); provider keys are not supported"
     required: true
   github_token:
     description: "GitHub token with repo and pull request permissions. Required for now: the GitHub App token server is not online yet"
@@ -103,10 +119,17 @@ runs:
       shell: bash
       run: |
         # tikner on the prompt prepare.ts wrote; ALLOWED_TOOLS and DISALLOWED_TOOLS were exported by prepare.ts
-        args=(-p --verbose --output-format stream-json)
+        if [[ "$LITELLM_API_BASE" != "https://api.thinkingagentslab.com" ]]; then
+          echo "Only the public Tikner proxy is accepted: https://api.thinkingagentslab.com" >&2
+          exit 1
+        fi
+        args=(-p --verbose --output-format stream-json --trust-project-mcp)
         [ -n "$ALLOWED_TOOLS" ] && args+=(--allowedTools "$ALLOWED_TOOLS")
         [ -n "$DISALLOWED_TOOLS" ] && args+=(--disallowedTools "$DISALLOWED_TOOLS")
+        [ -n "$MAX_TURNS" ] && args+=(--max-turns "$MAX_TURNS")
+        [ -n "$PERMISSION_MODE" ] && args+=(--permission-mode "$PERMISSION_MODE")
         [ -n "$MCP_CONFIG" ] && args+=(--mcp-config "$MCP_CONFIG")
+        [ -n "$SARIF_FILE" ] && args+=(--sarif "$SARIF_FILE")
 
         output=/tmp/tikner-output.jsonl
         execution_file=/tmp/tikner-execution-output.json
@@ -126,8 +149,11 @@ runs:
           *) echo "conclusion=failure" >> "$GITHUB_OUTPUT"; exit "$code" ;;
         esac
       env:
-        MCP_CONFIG: ${{ steps.prepare.outputs.mcp_config }}
         TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+        MAX_TURNS: ${{ inputs.max_turns }}
+        PERMISSION_MODE: ${{ inputs.permission_mode }}
+        MCP_CONFIG: ${{ steps.prepare.outputs.mcp_config }}
+        SARIF_FILE: ${{ inputs.sarif_file }}
         TIKNER_CODE_ACTION: "1"
 
         # Model configuration
@@ -140,6 +166,10 @@ runs:
         # The workflow's own instruction, out of band: when this variable is set, tikner
         # never reads a <direct_prompt> tag, which an issue's text could imitate.
         TIKNER_DIRECT_PROMPT: ${{ inputs.direct_prompt || inputs.prompt }}
+
+        # Tikner is supported only through this public LiteLLM proxy.
+        LITELLM_API_BASE: ${{ inputs.litellm_api_base }}
+        LITELLM_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
 
     - name: Update comment with job link
       if: steps.prepare.outputs.contains_trigger == 'true' && steps.prepare.outputs.tikner_comment_id && always()

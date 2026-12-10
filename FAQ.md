@@ -8,23 +8,26 @@ tikner 0.0.2 covers infrastructure: it writes and changes Terraform and CI pipel
 
 Some of this action's features need parts tikner 0.0.2 does not have yet. They stay in the action and work once tikner ships them:
 
-| Feature                                                                                                       | In tikner 0.0.2                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `allowed_tools: "Bash(…)"` (running commands, tests)                                                          | Not yet: `Bash(…)` is ignored                                                    |
-| Code review of application code (`examples/tikner-auto-review.yml`, `examples/tikner-review-from-author.yml`) | Not yet: the review covers the infrastructure (validation and security findings) |
-| Implementing changes in application code                                                                      | Not yet: infrastructure files only                                               |
-| The GitHub App token (OIDC exchange, without `github_token`)                                                  | Not yet: its server is not online, so `github_token` is required                 |
+| Feature                                                      | In tikner 0.0.2                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `allowed_tools: "Bash(…)"` (running commands, tests)         | Not yet: `Bash(…)` is ignored                                    |
+| Code review or changes in application code                   | Not yet: Tikner 0.0.2 works on infrastructure files only         |
+| The GitHub App token (OIDC exchange, without `github_token`) | Not yet: its server is not online, so `github_token` is required |
 
 These work in tikner 0.0.2:
 
-- MCP tools in `allowed_tools` (e.g. `mcp__github__add_pull_request_review_comment`): the model calls them when it answers a request.
-- Command files: `.tikner/commands/*.md`, and `prompt: "/name …"`.
-- `--permission-prompt-tool`: an MCP tool that allows or refuses each action.
-- Images in issues: tikner reads the diagrams and screenshots attached to the issue itself.
+- MCP tools that act: MCP tools supplied through `allowed_tools` (including GitHub MCP tools) are available to Tikner and can perform their actions.
+- Command files: `.tikner/commands/*.md`, and invoking a command with `prompt: "/name …"`.
+- `--permission-prompt-tool`: an MCP tool that allows or refuses each action can be supplied for permission prompts.
+- Images in issues: Tikner reads diagrams and screenshots attached to the issue itself. The action keeps its existing image-download step for compatibility, but Tikner 0.0.2 does not need it to read issue images.
 
-## Which key and which model does the action use?
+## Which proxy, key, and model does the action use?
 
-`thinking_agents_lab_api_key` is your Tikner key, the one `tikner login` takes. tikner sends its model calls to Tikner's proxy (`https://api.thinkingagentslab.com`), whose address is built into the binary: there is nothing to set. `tikner_model` only picks one of the proxy's models. A provider's own key (OpenAI, Gemini...) is refused.
+Tikner 0.0.2 is supported only with the public Tikner proxy. `litellm_api_base` is optional and defaults to `https://api.thinkingagentslab.com`; custom proxy or provider addresses are not supported by the released binary.
+
+`thinking_agents_lab_api_key` is a key issued by that public proxy, the one `tikner login` accepts. It is not an OpenAI, Gemini, Azure, AWS, or Bedrock key, and provider keys are refused.
+
+`tikner_model` selects only a model that the public proxy serves. An arbitrary model name or a model from another provider will not work. Leave `tikner_model` empty to let Tikner choose a proxy model.
 
 ## Why did my automatic infrastructure review not run?
 
