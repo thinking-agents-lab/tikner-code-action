@@ -1,3 +1,8 @@
+---
+automations:
+  review: on_pr # review every pull request, when it is opened and when it is pushed to
+---
+
 # TIKNER.md
 
 This file provides guidance to Tikner Code when working with code in this repository.
