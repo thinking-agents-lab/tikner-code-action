@@ -2,7 +2,7 @@ name: Auto review PRs
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize, reopened]
 
 jobs:
   auto-review:
@@ -20,7 +20,8 @@ jobs:
           fetch-depth: 1
 
       - name: Auto review PR
-        uses: thinking-agents-lab/tikner-code-action@main
+        # This repository's own action, so each pull request is reviewed by the code it changes
+        uses: ./
         with:
           direct_prompt: |
             Please review this PR. Look at the changes and provide thoughtful feedback on:
