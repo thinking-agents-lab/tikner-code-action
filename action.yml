@@ -1,4 +1,4 @@
-name: "Tikner Action"
+name: "Tikner Code Action"
 description: "Tikner for GitHub pull requests and issues: Terraform and CI written, validated and scanned, plus reviews and triage."
 branding:
   icon: "at-sign"
