@@ -40,7 +40,11 @@ type PullRequestBody = {
 };
 
 export type CommentWithImages =
-  IssueComment | ReviewComment | ReviewBody | IssueBody | PullRequestBody;
+  | IssueComment
+  | ReviewComment
+  | ReviewBody
+  | IssueBody
+  | PullRequestBody;
 
 export async function downloadCommentImages(
   octokits: Octokits,
