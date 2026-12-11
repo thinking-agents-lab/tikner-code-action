@@ -1,0 +1,5 @@
+name: "Tikner Code Base Action"
+description: "Run Tikner Code in GitHub Actions workflows"
+branding:
+  icon: "code"
+  color: "orange"
