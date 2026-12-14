@@ -1,0 +1,90 @@
+name: Tikner Infrastructure Example
+description: An issue labeled tikner:infra becomes a pull request with the Terraform and the CI pipeline Tikner wrote
+
+# Add the `tikner:infra` label to an issue that describes the infrastructure you need, for example:
+#   "A private storage account on Azure for invoices, in West Europe, for dev"
+# Tikner writes and validates the files. This workflow commits them to `tikner/issue-<n>` and opens a pull request.
+# If Tikner needs more details (conclusion needs_input), it says so in a comment and nothing is committed.
+# For the full assistant (@tikner mentions, progress comment, reviews), use thinking-agents-lab/tikner-code-action.
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  infrastructure:
+    if: github.event.label.name == 'tikner:infra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # push the branch
+      issues: write # the comment when Tikner needs details
+      pull-requests: write # open the pull request
+      security-events: write # upload the findings to code scanning
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Write the request
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          mkdir -p /tmp/tikner-prompts
+          printf '%s\n\n%s\n' "$TITLE" "$BODY" > /tmp/tikner-prompts/request.txt
+
+      - name: Run Tikner
+        id: tikner
+        uses: thinking-agents-lab/tikner-code-base-action@main
+        with:
+          prompt_file: /tmp/tikner-prompts/request.txt
+          permission_mode: acceptEdits # write the files
+          sarif_file: tikner.sarif
+          timeout_minutes: "40"
+          thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+
+      - name: Upload the findings to code scanning
+        if: steps.tikner.outputs.conclusion == 'success' && hashFiles('tikner.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true # code scanning needs a public repository or GitHub Advanced Security
+        with:
+          sarif_file: tikner.sarif
+          category: tikner
+
+      - name: Open the pull request
+        if: steps.tikner.outputs.conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          rm -f tikner.sarif
+          if [ -z "$(git status --porcelain)" ]; then
+            gh issue comment "$NUMBER" --body "Tikner wrote no file for this request."
+            exit 0
+          fi
+          branch="tikner/issue-$NUMBER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A
+          git commit -m "Infrastructure for #$NUMBER"
+          git push -u origin "$branch"
+          gh pr create --head "$branch" --title "$TITLE" --body "Closes #$NUMBER. Written and validated by Tikner."
+
+      - name: Ask for details
+        if: steps.tikner.outputs.conclusion == 'needs_input'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number }}
+          EXECUTION_FILE: ${{ steps.tikner.outputs.execution_file }}
+        run: |
+          {
+            echo "Tikner needs more details before writing the files:"
+            echo
+            jq -r '.[-1].result // empty' "$EXECUTION_FILE"
+            echo
+            echo "Add them to the issue, then remove and add the \`tikner:infra\` label again."
+          } > /tmp/tikner-questions.md
+          gh issue comment "$NUMBER" --body-file /tmp/tikner-questions.md

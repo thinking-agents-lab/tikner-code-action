@@ -1,0 +1,126 @@
+name: "Tikner Code Base Action"
+description: "Run Tikner Code in GitHub Actions workflows"
+branding:
+  icon: "code"
+  color: "orange"
+
+inputs:
+  # Tikner Code arguments
+  prompt:
+    description: "The prompt to send to Tikner Code (mutually exclusive with prompt_file)"
+    required: false
+    default: ""
+  prompt_file:
+    description: "Path to a file containing the prompt to send to Tikner Code (mutually exclusive with prompt)"
+    required: false
+    default: ""
+  allowed_tools:
+    description: "Comma-separated list of allowed tools for Tikner Code to use"
+    required: false
+    default: ""
+  disallowed_tools:
+    description: "Comma-separated list of disallowed tools that Tikner Code cannot use"
+    required: false
+    default: ""
+  max_turns:
+    description: "Maximum number of conversation turns (default: no limit)"
+    required: false
+    default: ""
+  mcp_config:
+    description: "MCP configuration as JSON string or path to MCP configuration JSON file"
+    required: false
+    default: ""
+  permission_mode:
+    description: "tikner's --permission-mode: acceptEdits, auto or bypassPermissions write the files; default, dontAsk or plan write nothing"
+    required: false
+    default: "acceptEdits"
+  sarif_file:
+    description: "Write the validation's findings to this file as SARIF (tikner --sarif), for GitHub code scanning"
+    required: false
+    default: ""
+  tikner_model:
+    description: "A model available on the Tikner public LiteLLM proxy (TIKNER_MODEL). Empty: Tikner's own choice"
+    required: false
+    default: ""
+  tikner_version:
+    description: "The version (or npm tag) of @thinking-agents-lab-ai/tikner-code to install"
+    required: false
+    default: "beta"
+
+  # Action settings
+  timeout_minutes:
+    description: "Timeout in minutes for Tikner Code execution"
+    required: false
+    default: "30"
+
+  # Authentication settings
+  thinking_agents_lab_api_key:
+    description: "Your Tikner key from the public LiteLLM proxy (the same key accepted by tikner login); provider keys are not supported"
+    required: true
+
+  use_node_cache:
+    description: "Whether to use Node.js dependency caching (set to true only for Node.js projects with lock files)"
+    required: false
+    default: "false"
+  litellm_api_base:
+    description: "LiteLLM proxy address. Only the public Tikner proxy is accepted; this value defaults to and should remain https://api.thinkingagentslab.com"
+    required: false
+    default: "https://api.thinkingagentslab.com"
+
+outputs:
+  conclusion:
+    description: "Tikner Code's conclusion: 'success', 'needs_input' (Tikner asked questions: exit code 2) or 'failure'"
+    value: ${{ steps.run_tikner.outputs.conclusion }}
+  execution_file:
+    description: "Path to the JSON file containing Tikner Code execution log"
+    value: ${{ steps.run_tikner.outputs.execution_file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "18.x"
+        cache: ${{ inputs.use_node_cache == 'true' && 'npm' || '' }}
+
+    - name: Install Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.2.11
+
+    - name: Install Dependencies
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}
+        bun install
+
+    - name: Install Tikner Code
+      shell: bash
+      run: npm install -g "@thinking-agents-lab-ai/tikner-code@$TIKNER_VERSION"
+      env:
+        TIKNER_VERSION: ${{ inputs.tikner_version }}
+
+    - name: Run Tikner Code Action
+      shell: bash
+      id: run_tikner
+      run: |
+        bun run ${{ github.action_path }}/src/index.ts
+      env:
+        # Model configuration
+        TIKNER_CODE_ACTION: "1"
+        TIKNER_MODEL: ${{ inputs.tikner_model }}
+        INPUT_PROMPT: ${{ inputs.prompt }}
+        INPUT_PROMPT_FILE: ${{ inputs.prompt_file }}
+        INPUT_ALLOWED_TOOLS: ${{ inputs.allowed_tools }}
+        INPUT_DISALLOWED_TOOLS: ${{ inputs.disallowed_tools }}
+        INPUT_MAX_TURNS: ${{ inputs.max_turns }}
+        INPUT_MCP_CONFIG: ${{ inputs.mcp_config }}
+        INPUT_PERMISSION_MODE: ${{ inputs.permission_mode }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif_file }}
+        INPUT_TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+
+        # tikner reaches its models through Tikner's proxy (https://api.thinkingagentslab.com) with this key
+        THINKING_AGENTS_LAB_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
+        LITELLM_API_BASE: ${{ inputs.litellm_api_base }}
+        LITELLM_API_KEY: ${{ inputs.thinking_agents_lab_api_key }}
