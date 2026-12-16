@@ -29,25 +29,18 @@ describe("Tikner 0.0.2 action compatibility", () => {
     expect(action).toContain("--sarif");
   });
 
-  test("configures the 0.0.2 action and proxy environment", () => {
+  test("configures the 0.0.2 action and key environment", () => {
     expect(action).toContain('TIKNER_CODE_ACTION: "1"');
     expect(action).toContain("TIKNER_DIRECT_PROMPT:");
     expect(action).toContain("THINKING_AGENTS_LAB_API_KEY:");
   });
 
-  test("uses the public LiteLLM proxy by default", () => {
-    expect(action).toContain("litellm_api_base:");
-    expect(action).toContain("https://api.thinkingagentslab.com");
-    expect(action).toContain("LITELLM_API_BASE:");
-    expect(action).toContain("LITELLM_API_KEY:");
+  test("passes only the Tikner key, no model address", () => {
+    expect(action).not.toMatch(/litellm|proxy/i);
   });
 
   test("maps Tikner exit codes used by 0.0.2", () => {
     expect(action).toContain('0) echo "conclusion=success"');
     expect(action).toContain('2) echo "conclusion=needs_input"');
-  });
-
-  test("rejects custom proxy addresses", () => {
-    expect(action).toContain("Only the public Tikner proxy is accepted");
   });
 });

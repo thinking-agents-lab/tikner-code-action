@@ -21,13 +21,11 @@ These work in tikner 0.0.2:
 - `--permission-prompt-tool`: an MCP tool that allows or refuses each action can be supplied for permission prompts.
 - Images in issues: Tikner reads diagrams and screenshots attached to the issue itself. The action keeps its existing image-download step for compatibility, but Tikner 0.0.2 does not need it to read issue images.
 
-## Which proxy, key, and model does the action use?
+## Which key and model does the action use?
 
-Tikner 0.0.2 is supported only with the public Tikner proxy. `litellm_api_base` is optional and defaults to `https://api.thinkingagentslab.com`; custom proxy or provider addresses are not supported by the released binary.
+`thinking_agents_lab_api_key` is your Tikner key, the one `tikner login` accepts. It is not an OpenAI, Gemini, Azure, AWS, or Bedrock key, and provider keys are refused.
 
-`thinking_agents_lab_api_key` is a key issued by that public proxy, the one `tikner login` accepts. It is not an OpenAI, Gemini, Azure, AWS, or Bedrock key, and provider keys are refused.
-
-`tikner_model` selects only a model that the public proxy serves. An arbitrary model name or a model from another provider will not work. Leave `tikner_model` empty to let Tikner choose a proxy model.
+`tikner_model` selects only a model that Tikner offers. An arbitrary model name or a model from another provider will not work. Leave `tikner_model` empty to let Tikner choose.
 
 ## Why did my automatic infrastructure review not run?
 
