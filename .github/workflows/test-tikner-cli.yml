@@ -1,0 +1,74 @@
+name: Test against the published Tikner Code
+
+# The action passes its inputs straight to the `tikner` binary it installs from npm (`beta` by default). This
+# checks that binary, as published, against the action's command line and the MCP servers it starts, with no
+# Tikner key and no model call. Daily as well: a new `beta` can break the action without any change here.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      tikner_version:
+        description: "Version or npm tag of @thinking-agents-lab-ai/tikner-code"
+        required: false
+        default: "beta"
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    env:
+      TIKNER_VERSION: ${{ inputs.tikner_version || 'beta' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.12
+
+      - name: Install Tikner Code, as the action does
+        run: npm install -g "@thinking-agents-lab-ai/tikner-code@$TIKNER_VERSION"
+
+      - name: Version
+        run: tikner --version
+
+      - name: Doctor (no key)
+        run: tikner doctor
+
+      - name: Validate a Terraform sample
+        working-directory: test/fixtures/terraform
+        run: tikner validate
+
+      - name: The action's command line, every input set
+        run: bun run scripts/check-tikner-cli.ts
+
+  github-mcp-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull the GitHub MCP server image, without a login
+        run: |
+          IMAGE=$(grep -oE 'ghcr\.io/github/github-mcp-server@sha256:[0-9a-f]{64}' src/mcp/install-mcp-server.ts)
+          test -n "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker pull "$IMAGE"
+
+      - name: It offers the tools the action's prompt uses
+        run: |
+          {
+            echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+            sleep 2
+            echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+            echo '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+            sleep 5
+          } | docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN=unused "$IMAGE" > tools.jsonl
+          jq -r 'select(.id == 2) | .result.tools[].name' tools.jsonl | sort > tools.txt
+          echo "$(wc -l < tools.txt) tools"
+          grep -qx update_issue_comment tools.txt
