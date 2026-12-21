@@ -129,8 +129,30 @@ jobs:
 | `disallowed_tools`            |           | Tools Tikner must not use                                                                                                                                                              |
 | `tikner_version`              | `beta`    | The version or npm tag of `@thinking-agents-lab-ai/tikner-code` to install                                                                                                             |
 | `timeout_minutes`             | `30`      | Timeout for Tikner's run                                                                                                                                                               |
+| `plugins`                     |           | Plugins to install before Tikner runs, one per line: `name@marketplace`, or a source (`owner/repo`, `owner/repo@ref`, `owner/repo@ref plugin-name`, `./directory`)                     |
+| `plugin_marketplaces`         |           | Git URLs of plugin marketplaces on GitHub, one per line, for the `name@marketplace` plugins                                                                                            |
+| `settings`                    |           | Tikner settings: a JSON object, or the path of a JSON file in the repository. Merged into Tikner's `settings.json`                                                                     |
+| `tikner_args`                 |           | More arguments for `tikner`, as on a command line (e.g. `--max-turns 20`)                                                                                                              |
 
 `direct_prompt` reaches tikner out of band, as the `TIKNER_DIRECT_PROMPT` environment variable: tikner then never reads a `<direct_prompt>` tag from the prompt, so an issue's or comment's text cannot pass itself off as the workflow's instruction.
+
+### Plugins and settings
+
+```yaml
+- uses: thinking-agents-lab/tikner-code-action@main
+  with:
+    thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+    plugin_marketplaces: |
+      https://github.com/your-org/your-plugins.git
+    plugins: |
+      confluence@your-plugins
+      ./plugins/our-plugin
+    settings: |
+      {"permissions": {"deny": ["Bash(rm:*)"]}}
+    tikner_args: --max-turns 10
+```
+
+Plugins are installed for the run's user before Tikner starts, with their hooks accepted: their MCP servers, skills and hooks are then Tikner's. A private plugin repository is read with the action's GitHub token. The repository's own `.mcp.json`, skills and plugins are read as in the CLI.
 
 ## Outputs
 
