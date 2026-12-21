@@ -43,4 +43,15 @@ describe("Tikner 0.0.2 action compatibility", () => {
     expect(action).toContain('0) echo "conclusion=success"');
     expect(action).toContain('2) echo "conclusion=needs_input"');
   });
+
+  test("gives tikner the workflow's token for its runs and logs", () => {
+    expect(action).toContain("TIKNER_WORKFLOW_TOKEN: ${{ github.token }}");
+  });
+
+  test("falls back to the workflow's token and revokes only the App's", () => {
+    expect(action).toContain("WORKFLOW_GITHUB_TOKEN: ${{ github.token }}");
+    expect(action).toContain(
+      "if: always() && steps.prepare.outputs.app_token == 'true'",
+    );
+  });
 });

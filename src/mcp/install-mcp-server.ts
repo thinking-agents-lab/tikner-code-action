@@ -4,6 +4,23 @@ import * as core from "@actions/core";
 export const GITHUB_MCP_SERVER_IMAGE =
   "ghcr.io/github/github-mcp-server@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6";
 
+export function githubServer(githubToken: string) {
+  return {
+    command: "docker",
+    args: [
+      "run",
+      "-i",
+      "--rm",
+      "-e",
+      "GITHUB_PERSONAL_ACCESS_TOKEN",
+      GITHUB_MCP_SERVER_IMAGE,
+    ],
+    env: {
+      GITHUB_PERSONAL_ACCESS_TOKEN: githubToken,
+    },
+  };
+}
+
 export async function prepareMcpConfig(
   githubToken: string,
   owner: string,
@@ -14,20 +31,7 @@ export async function prepareMcpConfig(
   try {
     const mcpConfig = {
       mcpServers: {
-        github: {
-          command: "docker",
-          args: [
-            "run",
-            "-i",
-            "--rm",
-            "-e",
-            "GITHUB_PERSONAL_ACCESS_TOKEN",
-            GITHUB_MCP_SERVER_IMAGE,
-          ],
-          env: {
-            GITHUB_PERSONAL_ACCESS_TOKEN: githubToken,
-          },
-        },
+        github: githubServer(githubToken),
         github_file_ops: {
           command: "bun",
           args: [

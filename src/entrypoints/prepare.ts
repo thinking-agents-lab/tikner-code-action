@@ -18,12 +18,18 @@ import { createPrompt } from "../create-prompt";
 import { createOctokit } from "../github/api/client";
 import { fetchGitHubData } from "../github/data/fetcher";
 import { parseGitHubContext } from "../github/context";
+import { isAutomationEvent, prepareAutomation } from "../github/automation";
 
 async function run() {
   try {
     // Step 1: Setup GitHub token
     const githubToken = await setupGitHubToken();
     const octokit = createOctokit(githubToken);
+
+    if (isAutomationEvent(process.env.GITHUB_EVENT_NAME)) {
+      await prepareAutomation(githubToken);
+      return;
+    }
 
     // Step 2: Parse GitHub context (once for all operations)
     const context = parseGitHubContext();

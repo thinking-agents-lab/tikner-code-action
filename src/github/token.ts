@@ -103,18 +103,30 @@ export async function setupGitHubToken(): Promise<string> {
       return providedToken;
     }
 
-    console.log("Requesting OIDC token...");
-    const oidcToken = await retryWithBackoff(() => getOidcToken());
-    console.log("OIDC token successfully obtained");
+    let appToken: string;
+    try {
+      console.log("Requesting OIDC token...");
+      const oidcToken = await retryWithBackoff(() => getOidcToken());
+      console.log("OIDC token successfully obtained");
 
-    console.log("Exchanging OIDC token for app token...");
-    const appToken = await retryWithBackoff(() =>
-      exchangeForAppToken(oidcToken),
-    );
-    console.log("App token successfully obtained");
+      console.log("Exchanging OIDC token for app token...");
+      appToken = await retryWithBackoff(() => exchangeForAppToken(oidcToken));
+      console.log("App token successfully obtained");
+    } catch (error) {
+      const workflowToken = process.env.WORKFLOW_GITHUB_TOKEN;
+      if (!workflowToken) {
+        throw error;
+      }
+      core.warning(
+        `No Tikner App token (${error instanceof Error ? error.message : String(error)}): using the workflow's GITHUB_TOKEN, so Tikner's comments come from github-actions.`,
+      );
+      core.setOutput("GITHUB_TOKEN", workflowToken);
+      return workflowToken;
+    }
 
     console.log("Using GITHUB_TOKEN from OIDC");
     core.setOutput("GITHUB_TOKEN", appToken);
+    core.setOutput("app_token", "true");
     return appToken;
   } catch (error) {
     core.setFailed(`Failed to setup GitHub token: ${error}`);
