@@ -1,10 +1,15 @@
 import * as core from "@actions/core";
 
+// GitHub's official MCP server (github/github-mcp-server v2.4.1), pinned by digest: public, no login needed to pull.
+export const GITHUB_MCP_SERVER_IMAGE =
+  "ghcr.io/github/github-mcp-server@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6";
+
 export async function prepareMcpConfig(
   githubToken: string,
   owner: string,
   repo: string,
   branch: string,
+  commentId: number,
 ): Promise<string> {
   try {
     const mcpConfig = {
@@ -17,7 +22,7 @@ export async function prepareMcpConfig(
             "--rm",
             "-e",
             "GITHUB_PERSONAL_ACCESS_TOKEN",
-            "ghcr.io/pcpcloudai/github-mcp-server:sha-7382253",
+            GITHUB_MCP_SERVER_IMAGE,
           ],
           env: {
             GITHUB_PERSONAL_ACCESS_TOKEN: githubToken,
@@ -34,6 +39,20 @@ export async function prepareMcpConfig(
             REPO_OWNER: owner,
             REPO_NAME: repo,
             BRANCH_NAME: branch,
+          },
+        },
+        // update_pull_request_comment, which the official server lacks; only the tracking comment
+        github_comment: {
+          command: "bun",
+          args: [
+            "run",
+            `${process.env.GITHUB_ACTION_PATH}/src/mcp/github-comment-server.ts`,
+          ],
+          env: {
+            GITHUB_TOKEN: githubToken,
+            REPO_OWNER: owner,
+            REPO_NAME: repo,
+            TIKNER_COMMENT_ID: String(commentId),
           },
         },
       },
