@@ -37,7 +37,7 @@ inputs:
   tikner_version:
     description: "The version (or npm tag) of @thinking-agents-lab-ai/tikner-code to install"
     required: false
-    default: "beta"
+    default: "0.0.2-beta.3"
   tikner_model:
     description: "A model offered by Tikner (TIKNER_MODEL). Empty: Tikner's own choice"
     required: false
