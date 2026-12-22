@@ -54,6 +54,22 @@ inputs:
     description: "Write validation findings to this file as SARIF (tikner --sarif), for GitHub code scanning"
     required: false
     default: ""
+  plugins:
+    description: "Plugins to install before Tikner runs, one per line: name@marketplace (a marketplace of plugin_marketplaces), or a source: owner/repo, owner/repo@ref, owner/repo@ref plugin-name, ./directory"
+    required: false
+    default: ""
+  plugin_marketplaces:
+    description: "Git URLs of plugin marketplaces on GitHub, one per line (https://github.com/owner/repo.git), for the plugins named name@marketplace"
+    required: false
+    default: ""
+  settings:
+    description: "Tikner settings: a JSON object, or the path of a JSON file in the repository, merged into Tikner's settings.json"
+    required: false
+    default: ""
+  tikner_args:
+    description: "More arguments for the tikner command, as on a command line (e.g. --max-turns 20)"
+    required: false
+    default: ""
 
   # Auth configuration
   thinking_agents_lab_api_key:
@@ -110,6 +126,62 @@ runs:
       shell: bash
       run: npm install -g "@thinking-agents-lab-ai/tikner-code@${{ inputs.tikner_version }}"
 
+    - name: Install plugins and settings
+      if: steps.prepare.outputs.contains_trigger == 'true' && (inputs.plugins != '' || inputs.settings != '')
+      shell: bash
+      run: |
+        set -euo pipefail
+        home="${TIKNER_HOME:-${TIKNER_CONFIG_DIR:-$HOME/.tikner}}"
+        mkdir -p "$home"
+
+        if [ -n "$SETTINGS" ]; then
+          if [ -f "$SETTINGS" ]; then given=$(cat "$SETTINGS"); else given="$SETTINGS"; fi
+          if ! printf '%s' "$given" | jq -e 'type == "object"' > /dev/null 2>&1; then
+            echo "::error::settings must be a JSON object, or the path of a file holding one"
+            exit 1
+          fi
+          current='{}'
+          [ -f "$home/settings.json" ] && current=$(cat "$home/settings.json")
+          jq -n --argjson a "$current" --argjson b "$given" '$a * $b' > "$home/settings.json"
+          echo "Tikner settings: $(jq -r 'keys | join(", ")' "$home/settings.json")"
+        fi
+
+        declare -A markets=()
+        while IFS= read -r url; do
+          url=$(printf '%s' "$url" | xargs)
+          [ -z "$url" ] && continue
+          repo=$(printf '%s' "$url" | sed -E 's#^(https://|git@)github\.com[/:]##; s#\.git$##; s#/$##')
+          if ! printf '%s' "$repo" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'; then
+            echo "::error::plugin_marketplaces: $url is not a GitHub repository's address"
+            exit 1
+          fi
+          markets[${repo##*/}]=$repo
+        done <<< "$PLUGIN_MARKETPLACES"
+
+        while IFS= read -r line; do
+          line=$(printf '%s' "$line" | xargs)
+          [ -z "$line" ] && continue
+          if [[ "$line" != */* && "$line" == *@* ]]; then
+            name=${line%@*}
+            market=${line##*@}
+            if [ -z "${markets[$market]:-}" ]; then
+              echo "::error::plugins: $line names the marketplace $market, which plugin_marketplaces does not give"
+              exit 1
+            fi
+            echo "Installing the plugin $name from ${markets[$market]}"
+            tikner plugin install "${markets[$market]}" "$name" -s user --yes
+          else
+            read -r -a source <<< "$line"
+            echo "Installing the plugin ${source[*]}"
+            tikner plugin install "${source[@]}" -s user --yes
+          fi
+        done <<< "$PLUGINS"
+      env:
+        PLUGINS: ${{ inputs.plugins }}
+        PLUGIN_MARKETPLACES: ${{ inputs.plugin_marketplaces }}
+        SETTINGS: ${{ inputs.settings }}
+        GITHUB_TOKEN: ${{ steps.prepare.outputs.GITHUB_TOKEN }}
+
     - name: Run Tikner Code
       id: tikner-code
       if: steps.prepare.outputs.contains_trigger == 'true'
@@ -123,6 +195,14 @@ runs:
         [ -n "$PERMISSION_MODE" ] && args+=(--permission-mode "$PERMISSION_MODE")
         [ -n "$MCP_CONFIG" ] && args+=(--mcp-config "$MCP_CONFIG")
         [ -n "$SARIF_FILE" ] && args+=(--sarif "$SARIF_FILE")
+        if [ -n "$TIKNER_ARGS" ]; then
+          if ! python3 -c 'import os, shlex, sys; sys.stdout.write("".join(a + "\0" for a in shlex.split(os.environ["TIKNER_ARGS"])))' > /tmp/tikner-args; then
+            echo "::error::tikner_args could not be read as a command line: check its quotes"
+            exit 1
+          fi
+          mapfile -d '' -t extra < /tmp/tikner-args
+          args+=("${extra[@]}")
+        fi
 
         output=/tmp/tikner-output.jsonl
         execution_file=/tmp/tikner-execution-output.json
@@ -147,6 +227,8 @@ runs:
         PERMISSION_MODE: ${{ inputs.permission_mode }}
         MCP_CONFIG: ${{ steps.prepare.outputs.mcp_config }}
         SARIF_FILE: ${{ inputs.sarif_file }}
+        TIKNER_ARGS: ${{ inputs.tikner_args }}
+        TIKNER_TRIGGER_PHRASE: ${{ inputs.trigger_phrase }}
         TIKNER_CODE_ACTION: "1"
 
         # Model configuration

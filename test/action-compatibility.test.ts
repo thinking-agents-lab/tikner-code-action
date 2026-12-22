@@ -48,6 +48,28 @@ describe("Tikner 0.0.2 action compatibility", () => {
     expect(action).toContain("TIKNER_WORKFLOW_TOKEN: ${{ github.token }}");
   });
 
+  test("installs plugins and merges settings before Tikner runs", () => {
+    expect(action).toContain("plugins:");
+    expect(action).toContain("plugin_marketplaces:");
+    expect(action).toContain("settings:");
+    expect(action).toContain(
+      'tikner plugin install "${source[@]}" -s user --yes',
+    );
+    expect(action).toContain("'$a * $b'");
+    expect(action.indexOf("Install plugins and settings")).toBeGreaterThan(
+      action.indexOf("Install Tikner Code"),
+    );
+    expect(action.indexOf("Install plugins and settings")).toBeLessThan(
+      action.indexOf("Run Tikner Code"),
+    );
+  });
+
+  test("splits tikner_args as a shell would, without running a shell", () => {
+    expect(action).toContain("TIKNER_ARGS: ${{ inputs.tikner_args }}");
+    expect(action).toContain("shlex.split");
+    expect(action).not.toMatch(/eval .*TIKNER_ARGS/);
+  });
+
   test("falls back to the workflow's token and revokes only the App's", () => {
     expect(action).toContain("WORKFLOW_GITHUB_TOKEN: ${{ github.token }}");
     expect(action).toContain(
