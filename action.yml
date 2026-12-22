@@ -228,6 +228,7 @@ runs:
         MCP_CONFIG: ${{ steps.prepare.outputs.mcp_config }}
         SARIF_FILE: ${{ inputs.sarif_file }}
         TIKNER_ARGS: ${{ inputs.tikner_args }}
+        TIKNER_TRIGGER_PHRASE: ${{ inputs.trigger_phrase }}
         TIKNER_CODE_ACTION: "1"
 
         # Model configuration
