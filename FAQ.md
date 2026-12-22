@@ -8,11 +8,11 @@ tikner 0.0.2 covers infrastructure: it writes and changes Terraform and CI pipel
 
 Some of this action's features need parts tikner 0.0.2 does not have yet. They stay in the action and work once tikner ships them:
 
-| Feature                                                      | In tikner 0.0.2                                                  |
-| ------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `allowed_tools: "Bash(…)"` (running commands, tests)         | Not yet: `Bash(…)` is ignored                                    |
-| Code review or changes in application code                   | Not yet: Tikner 0.0.2 works on infrastructure files only         |
-| The GitHub App token (OIDC exchange, without `github_token`) | Not yet: its server is not online, so `github_token` is required |
+| Feature                                                      | In tikner 0.0.2                                                                    |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `allowed_tools: "Bash(…)"` (running commands, tests)         | Not yet: `Bash(…)` is ignored                                                      |
+| Code review or changes in application code                   | Not yet: Tikner 0.0.2 works on infrastructure files only                           |
+| The GitHub App token (OIDC exchange, without `github_token`) | Not yet: until its server is online, the action uses the workflow's `GITHUB_TOKEN` |
 
 These work in tikner 0.0.2:
 
@@ -58,7 +58,7 @@ Events caused by `GITHUB_TOKEN` do not start other workflows. Use a GitHub App t
 
 ## Which permissions does the job need?
 
-`contents: write`, `issues: write` and `pull-requests: write`, to push the branch, comment and open the pull request. Pass `github_token`: it is required for now, as the GitHub App token server is not online yet. `id-token: write` is only for that exchange, once it is online.
+`contents: write`, `issues: write` and `pull-requests: write`, to push the branch, comment and open the pull request. `actions: read` lets Tikner read the workflow runs and their logs. `id-token: write` is for the Tikner App's token; without it, or when that token is not available, the action uses `github_token` if given, else the workflow's `GITHUB_TOKEN`, with a warning.
 
 ## Can a comment inject instructions through `direct_prompt`?
 
