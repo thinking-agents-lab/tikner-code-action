@@ -64,7 +64,7 @@ async function getOidcToken(): Promise<string> {
 
 async function exchangeForAppToken(oidcToken: string): Promise<string> {
   const response = await fetch(
-    "https://api.thinkingagentslab.com/api/github/github-app-token-exchange",
+    "https://api.thinkingagentslab.com/v1/github/app-token-exchange",
     {
       method: "POST",
       headers: {
